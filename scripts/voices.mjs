@@ -5,9 +5,9 @@ export const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({ 
 export const SERIES = [{ id: 'siri', label: 'Siri' }];
 export const seriesOf = voice => ({ id: voice.id.startsWith('siri-') ? 'siri' : 'other' });
 export const REGIONS = [
-  { id: 'mainland', label: '大陆' },
-  { id: 'hongkong', label: '香港' },
-  { id: 'taiwan', label: '台湾' },
+  { id: 'mainland', label: '大陆', english: 'Mainland China' },
+  { id: 'hongkong', label: '香港', english: 'Hong Kong' },
+  { id: 'taiwan', label: '台湾', english: 'Taiwan' },
 ];
 export const QUALITIES = [
   { id: 'standard', label: '标准版', english: 'Standard', rank: 0 },
@@ -15,12 +15,12 @@ export const QUALITIES = [
   { id: 'premium', label: '高品质版', english: 'Premium', rank: 2 },
 ];
 export const DIALECTS = [
-  { id: 'mandarin', label: '普通话' },
-  { id: 'northeastern', label: '东北话（辽宁）' },
-  { id: 'shaanxi', label: '陕西话' },
-  { id: 'sichuan', label: '四川话' },
-  { id: 'cantonese', label: '粤语' },
-  { id: 'taiwan-mandarin', label: '台湾口音' },
+  { id: 'mandarin', label: '普通话', english: 'Mandarin' },
+  { id: 'northeastern', label: '东北话（辽宁）', english: 'Northeastern Mandarin (Liaoning)' },
+  { id: 'shaanxi', label: '陕西话', english: 'Shaanxi dialect' },
+  { id: 'sichuan', label: '四川话', english: 'Sichuan dialect' },
+  { id: 'cantonese', label: '粤语', english: 'Cantonese' },
+  { id: 'taiwan-mandarin', label: '台湾口音', english: 'Taiwanese Mandarin' },
 ];
 export function regionOf(voice) {
   const id = voice.locale === 'zh_TW' ? 'taiwan' : voice.locale === 'zh_HK' ? 'hongkong' : 'mainland';
