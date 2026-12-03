@@ -10,7 +10,7 @@ export const REGIONS = [
   { id: 'taiwan', label: '台湾', english: 'Taiwan' },
 ];
 export const QUALITIES = [
-  { id: 'neural', label: '神经语音', english: 'Neural', rank: 0 },
+  { id: 'neural', label: 'AI 合成', english: 'Neural', rank: 0 },
   { id: 'standard', label: '标准版', english: 'Standard', rank: 0 },
   { id: 'enhanced', label: '增强版', english: 'Enhanced', rank: 1 },
   { id: 'premium', label: '高品质版', english: 'Premium', rank: 2 },

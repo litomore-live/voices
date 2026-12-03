@@ -61,6 +61,10 @@
 .voice-tags .quality-premium { background: #ffe0f3; border-color: #f4a0d3; color: #a32879; font-weight: 750; }
 .dialect { padding: 4px 7px; background: #e9faf5; border: 1px solid #ccece2; border-radius: 3px; color: #387562; font-size: 10px; line-height: 1.5; }
 .voice-card .greeting { margin-top: 18px; }
+.copy-button { flex: none; display: inline-grid; place-items: center; min-width: 32px; min-height: 28px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: #806b8b; font-size: 10px; }
+.copy-button > * { grid-area: 1 / 1; }
+.copy-button:hover, .copy-button:focus-visible { background: var(--tint); color: var(--ink); }
+.copy-status:not(:empty) + svg { visibility: hidden; }
 @media (max-width: 760px) {
   .filter-row { gap: 10px; }
   .filter-title { flex-basis: 24px; }

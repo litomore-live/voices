@@ -11,6 +11,20 @@ function stopAudio(audio) {
 
 for (const card of cards) {
   const audio = card.querySelector('audio');
+  const copyButton = card.querySelector('.copy-button');
+  const copyStatus = copyButton.querySelector('.copy-status');
+  let copyTimer;
+  copyButton.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(copyButton.value);
+    } catch {
+      window.prompt('请手动复制声音 ID', copyButton.value);
+      return;
+    }
+    copyStatus.textContent = '已复制';
+    clearTimeout(copyTimer);
+    copyTimer = setTimeout(() => { copyStatus.textContent = ''; }, 2000);
+  });
   const button = card.querySelector('.play-button');
   const icon = card.querySelector('.play-icon');
   const label = card.querySelector('.play-label');

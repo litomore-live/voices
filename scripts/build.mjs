@@ -13,7 +13,13 @@ const cards = voices.map((voice, index) => {
   return `<article class="voice-card" data-series="${seriesOf(voice).id}" data-region="${region.id}" data-quality="${quality.id}" data-dialect="${dialect.id}" data-search="${e(`${voice.displayName} ${voice.name} ${region.label} ${quality.label} ${quality.english} ${dialect.label}`.toLowerCase())}" id="${e(voice.id)}">
     <div class="card-top"><span class="voice-number">VOICE / ${String(index + 1).padStart(2, '0')}</span><span class="region-dot">${region.label}</span></div>
     <div class="voice-heading"><h3>${e(voice.displayName)}</h3><span class="sparkle" aria-hidden="true">✦</span></div>
-    <div class="voice-meta"><span>${e(voice.name.split(' (')[0])}</span></div>
+    <div class="voice-meta">
+      <span>${e(voice.name.split(' (')[0])}</span>
+      <button class="copy-button" type="button" value="${e(voice.identifier ?? voice.name)}" title="复制声音 ID" aria-label="复制${e(voice.displayName)}的声音 ID">
+        <span class="copy-status" role="status"></span>
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 4V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5H4"/></svg>
+      </button>
+    </div>
     <div class="voice-tags"><span class="edition quality-${quality.id}">${quality.label}<small>${quality.english}</small></span><span class="dialect">${dialect.label}</span></div>
     <p class="greeting">“${e(voice.greeting)}”</p>
     <div class="card-player">

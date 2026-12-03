@@ -64,9 +64,9 @@
         <label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="找找熟悉的名字…" aria-label="搜索音色名字" autocomplete="off"></label>
       </div>
       <div class="filter-panel">
-        <div class="filter-row"><span class="filter-title" id="quality-label">音质</span><div class="filters" role="group" aria-labelledby="quality-label"><!-- FILTER_QUALITY --></div></div>
+        <div class="filter-row"><span class="filter-title" id="quality-label">音质</span><div class="filters" role="group" aria-labelledby="quality-label" aria-describedby="quality-guide"><!-- FILTER_QUALITY --></div></div>
+        <p class="quality-guide" id="quality-guide"><span>标有「AI 合成」的音色来自 Edge TTS。</span>macOS 系统音色的音质分级：<span>标准版</span><b aria-hidden="true">↗</b><span>增强版 <small>Enhanced</small></span><b aria-hidden="true">↗</b><span class="premium-guide">高品质版 <small>Premium</small></span></p>
         <div class="filter-row dialect-filters"><span class="filter-title" id="dialect-label">方言</span><div class="filters" role="group" aria-labelledby="dialect-label"><!-- FILTER_DIALECT --></div></div>
-        <p class="quality-guide">音质档位 <span>标准</span><b aria-hidden="true">↗</b><span>增强 <small>Enhanced</small></span><b aria-hidden="true">↗</b><span class="premium-guide">高品质 <small>Premium</small></span></p>
       </div>
       <div class="results-bar"><p id="result-count" class="result-count" role="status">{{COUNT}} 个声音，等你试听</p><button id="clear-filters" type="button" hidden>清除筛选 ×</button></div>
       <div class="voice-grid"><!-- VOICE_CARDS --></div>
