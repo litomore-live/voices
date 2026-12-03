@@ -74,6 +74,42 @@ test('stop during asynchronous voice enumeration prevents speech from starting l
   assert.ok(!calls.some(call => call[0] === 'kill-native'), 'does not kill unrelated native speech');
 });
 
+test('submits both voices to one Swift process, preserving order and rate', async () => {
+  const {backend, calls} = fixture();
+  await backend.saySegments([{text: '小明', voice: modern[1].name}, {text: '第二段', voice: 'siri-hk-id'}],
+    {rate: 180, skipRunningCheck: true});
+  const speech = calls.filter(([command, args]) => command === '/helper' && args[0] !== '--voices');
+  assert.equal(speech.length, 1);
+  assert.deepEqual(speech[0][1], ['--speak-segments']);
+  assert.deepEqual(JSON.parse(speech[0][2].input), [
+    {text: '小明', identifier: 'siri-id', rate: 180}, {text: '第二段', identifier: 'siri-hk-id', rate: 180},
+  ]);
+});
+
+test('a selected output device keeps its routing for both segments', async () => {
+  const {backend, calls} = fixture();
+  await backend.saySegments([{text: '甲', voice: 'siri-id'}, {text: '乙', voice: 'siri-hk-id'}],
+    {audioDevice: 'headphones', skipRunningCheck: true});
+  const requests = calls.filter(call => call[1]?.[0] === '--speak').map(call => JSON.parse(call[2].input));
+  assert.deepEqual(requests.map(({text, audioDevice}) => [text, audioDevice]), [['甲', 'headphones'], ['乙', 'headphones']]);
+});
+
+test('stopping a sequence while the legacy voice is speaking skips the queued Siri segment', async () => {
+  const started = Promise.withResolvers();
+  const finish = Promise.withResolvers();
+  const {backend, calls} = fixture({native: {
+    getVoices: async () => [{name: modern[0].name}],
+    say: async () => { started.resolve(); await finish.promise; },
+    killRunningSay: async () => { finish.resolve(); },
+  }});
+  const playback = backend.saySegments([{text: '甲', voice: modern[0].name}, {text: '乙', voice: 'siri-id'}],
+    {skipRunningCheck: true});
+  await started.promise;
+  await backend.killRunningSay();
+  await playback;
+  assert.ok(!calls.some(call => call[1]?.[0]?.startsWith('--speak')));
+});
+
 test('Windows delegates listing, speech and cancellation to native-say without building Swift', async () => {
   const {backend, calls} = fixture({platform: 'win32', helper: () => { throw new Error('must not build'); }});
   assert.equal((await backend.getVoices())[0].name, modern[0].name);

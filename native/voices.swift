@@ -43,11 +43,28 @@ struct Request: Decodable {
     let outputFile: String?
 }
 
+func makeUtterance(_ request: Request, voices: [AVSpeechSynthesisVoice]) -> AVSpeechUtterance {
+    guard !request.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { fail("Text must not be empty") }
+    guard let voice = voices.first(where: { $0.identifier == request.identifier }) else { fail("Voice is not available: \(request.identifier)") }
+    let utterance = AVSpeechUtterance(string: request.text)
+    utterance.voice = voice
+    if let rate = request.rate {
+        guard rate.isFinite && rate > 0 else { fail("Rate must be positive") }
+        // AVFoundation exposes a normalized rate, not words per minute.
+        utterance.rate = min(AVSpeechUtteranceMaximumSpeechRate, max(AVSpeechUtteranceMinimumSpeechRate, Float(rate / 175) * AVSpeechUtteranceDefaultSpeechRate))
+    }
+    return utterance
+}
+
 final class Completion: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDelegate {
     var done = false
     var cancelled = false
     var error: Error?
-    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) { done = true }
+    var remainingUtterances = 1
+    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+        remainingUtterances -= 1
+        done = remainingUtterances == 0
+    }
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) { cancelled = true; done = true }
     func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) { cancelled = !flag; done = true }
     func audioPlayerDecodeErrorDidOccur(_ player: AVAudioPlayer, error: Error?) { self.error = error; cancelled = true; done = true }
@@ -112,18 +129,29 @@ if CommandLine.arguments.dropFirst() == ["--voices"] {
         exit(0)
     } catch { fail(error.localizedDescription) }
 }
-guard CommandLine.arguments.dropFirst() == ["--speak"] else { fail("Expected --voices or --speak (JSON on stdin)") }
+if CommandLine.arguments.dropFirst() == ["--speak-segments"] {
+    do {
+        let requests = try JSONDecoder().decode([Request].self, from: FileHandle.standardInput.readDataToEndOfFile())
+        guard !requests.isEmpty else { fail("Expected at least one speech segment") }
+        let voices = AVSpeechSynthesisVoice.speechVoices()
+        let utterances = requests.map { makeUtterance($0, voices: voices) }
+        let synth = AVSpeechSynthesizer()
+        let completion = Completion()
+        completion.remainingUtterances = utterances.count
+        synth.delegate = completion
+        for utterance in utterances {
+            utterance.preUtteranceDelay = 0
+            utterance.postUtteranceDelay = 0
+            synth.speak(utterance)
+        }
+        withExtendedLifetime(synth) { waitForCompletion(completion) }
+        exit(0)
+    } catch { fail(error.localizedDescription) }
+}
+guard CommandLine.arguments.dropFirst() == ["--speak"] else { fail("Expected --voices, --speak or --speak-segments") }
 do {
     let request = try JSONDecoder().decode(Request.self, from: FileHandle.standardInput.readDataToEndOfFile())
-    guard !request.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { fail("Text must not be empty") }
-    guard let voice = AVSpeechSynthesisVoice.speechVoices().first(where: { $0.identifier == request.identifier }) else { fail("Voice is not available: \(request.identifier)") }
-    let utterance = AVSpeechUtterance(string: request.text)
-    utterance.voice = voice
-    if let rate = request.rate {
-        guard rate.isFinite && rate > 0 else { fail("Rate must be positive") }
-        // AVFoundation exposes a normalized rate, not words per minute.
-        utterance.rate = min(AVSpeechUtteranceMaximumSpeechRate, max(AVSpeechUtteranceMinimumSpeechRate, Float(rate / 175) * AVSpeechUtteranceDefaultSpeechRate))
-    }
+    let utterance = makeUtterance(request, voices: AVSpeechSynthesisVoice.speechVoices())
     let synth = AVSpeechSynthesizer()
     let completion = Completion()
     synth.delegate = completion

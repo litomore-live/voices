@@ -6,6 +6,16 @@ import {ensureHelper} from './helper.js';
 
 export {getAudioDevices, getDataFormats, getFileFormats} from 'native-say';
 
+function findVoice(voices, key) {
+  return voices.find(voice => voice.identifier === key)
+    ?? voices.find(voice => voice.name === key)
+    ?? voices.find(voice => voice.aliases?.includes(key));
+}
+
+function usesLegacySpeech(voice, key) {
+  return !voice || (voice.engine === 'native-say' && key === voice.name);
+}
+
 // Public fields from native-say are preserved; identifiers allow unambiguous Siri selection.
 export function mergeVoices(legacy, modern) {
   const used = new Set();
@@ -79,13 +89,11 @@ export function createSpeechBackend({native = nativeSay, helper = ensureHelper, 
       if (platform !== 'darwin') return native.say(text, options);
       const epoch = generation;
       const available = options.voice ? await cachedVoices() : [];
-      const voice = available.find(item => item.identifier === options.voice)
-        ?? available.find(item => item.name === options.voice)
-        ?? available.find(item => item.aliases?.includes(options.voice));
+      const voice = findVoice(available, options.voice);
       if (options.voice && !voice) throw new Error(`Voice is not available: ${options.voice}`);
       if (generation !== epoch) return;
       // Existing names retain native-say's rate, device and file-format behavior.
-      if (!voice || (voice.engine === 'native-say' && options.voice === voice.name)) {
+      if (usesLegacySpeech(voice, options.voice)) {
         legacyActive++;
         try { return await native.say(text, {...options, skipRunningCheck: true}); }
         finally { legacyActive--; }
@@ -101,6 +109,32 @@ export function createSpeechBackend({native = nativeSay, helper = ensureHelper, 
         text: input, identifier: voice.identifier, rate: options.rate,
         audioDevice: options.audioDevice || undefined, outputFile: options.outputFile || undefined,
       })});
+    },
+    async saySegments(segments, {rate, audioDevice, volume, skipRunningCheck = false} = {}) {
+      if (!segments.length) return;
+      if (!skipRunningCheck) {
+        const nextGeneration = generation + 1;
+        await this.killRunningSay();
+        if (generation !== nextGeneration) return;
+      }
+      const epoch = generation;
+      if (platform === 'darwin' && !audioDevice && volume === undefined
+        && segments.every(({voice}) => voice && !voice.startsWith('edge:'))) {
+        const available = await cachedVoices();
+        if (generation !== epoch) return;
+        const resolved = segments.map(({voice}) => findVoice(available, voice));
+        if (resolved.every((voice, i) => !usesLegacySpeech(voice, segments[i].voice))) {
+          const {command, args} = await helper();
+          if (generation !== epoch) return;
+          const requests = segments.map(({text}, i) => ({text, identifier: resolved[i].identifier, rate}));
+          await run(command, [...args, '--speak-segments'], {children: speechChildren, input: JSON.stringify(requests)});
+          return;
+        }
+      }
+      for (const {text, voice} of segments) {
+        if (generation !== epoch) return;
+        await this.say(text, {voice, rate, audioDevice, volume, skipRunningCheck: true});
+      }
     },
     async killRunningSay() {
       generation++;
@@ -147,6 +181,7 @@ function runProcess(path, args, {children = new Set(), input} = {}) {
 
 const backend = createSpeechBackend();
 export const say = (text, options) => backend.say(text, options);
+export const saySegments = (segments, options) => backend.saySegments(segments, options);
 export const getVoices = options => backend.getVoices(options);
 export const killRunningSay = () => backend.killRunningSay();
 export const checkIfSayIsRunning = () => backend.checkIfSayIsRunning();
