@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import {mkdtemp, readFile, readdir, rm, writeFile} from 'node:fs/promises';
+import {join} from 'node:path';
+import {tmpdir} from 'node:os';
 import test from 'node:test';
 import {createSpeechBackend, mergeVoices} from '../src/index.js';
 
@@ -77,4 +80,37 @@ test('Windows delegates listing, speech and cancellation to native-say without b
   await backend.say('你好', {voice: 'Windows voice', volume: 50});
   await backend.killRunningSay();
   assert.deepEqual(calls, [['native', '你好', {voice: 'Windows voice', volume: 50}], ['kill-native']]);
+});
+
+test('Edge MP3 exports preserve existing output on failure or cancellation', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'test-edge-'));
+  t.after(() => rm(dir, {recursive: true, force: true}));
+  const outputFile = join(dir, 'sample.mp3');
+  await writeFile(outputFile, 'previous');
+  const started = Promise.withResolvers();
+  const finish = Promise.withResolvers();
+  let fail = true;
+  const {backend} = fixture({run: async (_, args, {input}) => {
+    assert.equal(args.at(-1), '--speak');
+    const request = JSON.parse(input);
+    assert.equal(request.voice, 'zh-CN-XiaoxiaoNeural');
+    assert.equal(request.rate, '+0%');
+    await writeFile(request.file, 'audio');
+    if (fail) throw new Error('network error');
+    started.resolve();
+    await finish.promise;
+  }});
+  const options = {voice: 'edge:zh-CN-XiaoxiaoNeural', outputFile, skipRunningCheck: true};
+  await assert.rejects(backend.say('你好', options), /network error/);
+  assert.equal(await readFile(outputFile, 'utf8'), 'previous');
+  fail = false;
+  const speech = backend.say('你好', options);
+  await started.promise;
+  const stopping = backend.killRunningSay();
+  finish.resolve();
+  await Promise.all([speech, stopping]);
+  assert.deepEqual(await readdir(dir), ['sample.mp3']);
+  assert.equal(await readFile(outputFile, 'utf8'), 'previous');
+  await backend.say('你好', options);
+  assert.equal(await readFile(outputFile, 'utf8'), 'audio');
 });

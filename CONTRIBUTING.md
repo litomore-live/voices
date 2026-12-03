@@ -26,9 +26,25 @@ await say('你好', {voice: 'Siri Voice 2 (zh-CN)', skipRunningCheck: true});
 await killRunningSay();
 ```
 
-The module also exports `checkIfSayIsRunning()`, `getAudioDevices()`, `getDataFormats()`, and `getFileFormats()`. On macOS, existing voice names and options go through `native-say`. Additional voices and voices selected by system identifier use the Swift backend. Windows uses `native-say` for all voices. An unknown voice name raises an error.
+The module also exports `checkIfSayIsRunning()`, `getAudioDevices()`, `getDataFormats()`, and `getFileFormats()`. On macOS, existing voice names and options go through `native-say`. Additional voices and voices selected by system identifier use the Swift backend. Windows uses `native-say` for installed system voices. An unknown voice name raises an error.
 
 `getVoices()` returns the original `name`, `languageCode`, and `example` fields along with `identifier`, `language`, `quality`, `isSiri`, and `engine`. The names of additional Siri voices include a language code, such as `Siri Voice 2 (zh-CN)` or `Siri Voice 2 (yue-HK)`. Natural variants also include `Natural` in the name. Pass the full `name` or exact `identifier` as the `voice` option. Each call to `getVoices()` refreshes the list. Calls to `say()` reuse the cached list.
+
+### Edge online voices
+
+Install the optional [edge-tts](https://github.com/rany2/edge-tts) client in this checkout using Python 3.9 or newer and uv. Only Edge operations use this environment.
+
+```sh
+uv venv .build/edge-tts
+uv pip install --python .build/edge-tts edge-tts==7.4.2
+node bin/voices.mjs --voices --edge
+node bin/voices.mjs -v edge:zh-CN-XiaoxiaoNeural '你好，欢迎来到直播间。'
+node bin/voices.mjs -v edge:zh-CN-YunxiNeural --rate=+10% -o sample.mp3 '晚上好！'
+```
+
+To use another Python environment with the same dependency, set `VOICES_EDGE_PYTHON` to its interpreter. For the Node API, use `getVoices({source: 'edge'})` for the live Microsoft directory or `getVoices({source: 'all'})` to include system voices. Pass the returned `edge:` identifier to `say()`. Edge sends the text to Microsoft, writes MP3 audio, and plays through the selected macOS output device or the default Windows output. The promise settles after playback. Calling `killRunningSay()` cancels synthesis or playback and removes temporary audio.
+
+Edge accepts signed percentage rates such as `+10%`. Numeric rates use the caller's platform scale for compatibility: 175 WPM is the default on macOS, and the Windows range of −10 to +10 maps to half to double speed. Volume ranges from 0 to 100. Only completed synthesis replaces an MP3 export.
 
 ### macOS speech synthesis
 
@@ -76,7 +92,7 @@ After editing the list, run `npm run build` to update the website, filter counts
 
 ### Quality, dialect, and sort order
 
-The `quality` field accepts `standard`, `enhanced`, or `premium`. Quality tiers reflect the Enhanced and Premium designations in system voice names. The catalog assigns Standard to ordinary voices without a quality suffix and marks its Siri voices as Enhanced.
+Edge catalog entries use `neural` for `quality`. System voices use `standard`, `enhanced`, or `premium`. Quality tiers reflect the Enhanced and Premium designations in system voice names. The catalog assigns Standard to ordinary voices without a quality suffix and marks its Siri voices as Enhanced.
 
 The `dialect` field reflects the system locale reported by `say -v '?'`. The catalog uses Mandarin for `zh_CN`, Taiwanese Mandarin for `zh_TW`, and Cantonese for `zh_HK`. The mainland subdivision codes `cnln`, `cnsn`, and `cnsc` identify the Liaoning, Shaanxi, and Sichuan varieties, respectively. See Apple's [list of voice languages](https://support.apple.com/en-asia/111748) and [macOS feature availability](https://www.apple.com/macos/feature-availability/).
 

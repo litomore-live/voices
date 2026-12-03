@@ -2,14 +2,15 @@ import { readFile, access } from 'node:fs/promises';
 
 export const root = new URL('../', import.meta.url);
 export const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
-export const SERIES = [{ id: 'siri', label: 'Siri' }];
-export const seriesOf = voice => ({ id: voice.id.startsWith('siri-') ? 'siri' : 'other' });
+export const SERIES = [{ id: 'siri', label: 'Siri' }, { id: 'edge', label: 'Edge TTS' }];
+export const seriesOf = voice => ({ id: SERIES.find(series => voice.id.startsWith(series.id + '-'))?.id ?? 'other' });
 export const REGIONS = [
   { id: 'mainland', label: '大陆', english: 'Mainland China' },
   { id: 'hongkong', label: '香港', english: 'Hong Kong' },
   { id: 'taiwan', label: '台湾', english: 'Taiwan' },
 ];
 export const QUALITIES = [
+  { id: 'neural', label: '神经语音', english: 'Neural', rank: 0 },
   { id: 'standard', label: '标准版', english: 'Standard', rank: 0 },
   { id: 'enhanced', label: '增强版', english: 'Enhanced', rank: 1 },
   { id: 'premium', label: '高品质版', english: 'Premium', rank: 2 },

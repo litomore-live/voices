@@ -13,11 +13,11 @@ export async function generateReadme(voices) {
 
 <p align="center"><strong><a href="https://voices.litomore.me">Open the voice picker ↗</a></strong></p>
 
-Listen to ${voices.length} samples in the voice picker, including Siri voices for Mandarin, Taiwanese Mandarin, and Cantonese. Tell the streamer the name of your favorite so they can use it to read your messages aloud.
+Listen to ${voices.length} samples in the voice picker, including Edge and Siri voices for Mandarin, Taiwanese Mandarin, and Cantonese. Tell the streamer the name of your favorite so they can use it to read your messages aloud.
 
-The quality tiers run from Standard to Enhanced to Premium.
+System voices use the Standard, Enhanced and Premium quality tiers. Edge voices are labeled Neural.
 
-| Name in picker | Region | Dialect | Quality | System voice name |
+| Name in picker | Region | Dialect | Quality | Voice name or ID |
 | --- | --- | --- | --- | --- |
 ${rows}
 

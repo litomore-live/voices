@@ -87,6 +87,24 @@ func deviceUID(_ selection: String) -> String? {
     return nil
 }
 
+func playFile(_ url: URL, device: String?) throws {
+    let completion = Completion()
+    let player = try AVAudioPlayer(contentsOf: url)
+    if let device = device {
+        guard let uid = deviceUID(device) else { fail("Audio device not found: \(device)") }
+        player.currentDevice = uid
+    }
+    player.delegate = completion
+    guard player.play() else { fail("Could not play synthesized audio") }
+    waitForCompletion(completion)
+}
+
+if CommandLine.arguments.count == 4 && CommandLine.arguments[1] == "--play" {
+    do {
+        try playFile(URL(fileURLWithPath: CommandLine.arguments[2]), device: CommandLine.arguments[3])
+        exit(0)
+    } catch { fail(error.localizedDescription) }
+}
 if CommandLine.arguments.dropFirst() == ["--voices"] {
     do {
         let data = try JSONEncoder().encode(catalog())
@@ -132,15 +150,7 @@ do {
         file = nil
         guard frames > 0 else { fail("Voice generated no audio") }
         if request.outputFile == nil {
-            let player = try AVAudioPlayer(contentsOf: url)
-            if let device = request.audioDevice {
-                guard let uid = deviceUID(device) else { fail("Audio device not found: \(device)") }
-                player.currentDevice = uid
-            }
-            completion.done = false
-            player.delegate = completion
-            guard player.play() else { fail("Could not play synthesized audio") }
-            waitForCompletion(completion)
+            try playFile(url, device: request.audioDevice)
         }
     }
 } catch { fail(error.localizedDescription) }

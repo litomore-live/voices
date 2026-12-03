@@ -76,3 +76,5 @@
   .filter-panel .filter > span { font-size: 9px; }
   .voice-tags { gap: 8px; }
 }
+
+.voice-card[data-series="edge"] .voice-meta{overflow-wrap:anywhere}

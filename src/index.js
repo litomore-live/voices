@@ -1,6 +1,7 @@
 import {spawn} from 'node:child_process';
 import {readFile} from 'node:fs/promises';
 import * as nativeSay from 'native-say';
+import {listEdgeVoices, speakEdge} from './edge.js';
 import {ensureHelper} from './helper.js';
 
 export {getAudioDevices, getDataFormats, getFileFormats} from 'native-say';
@@ -37,6 +38,7 @@ export function createSpeechBackend({native = nativeSay, helper = ensureHelper, 
   let catalog;
   let generation = 0;
   let legacyActive = 0;
+  const edgeTasks = new Set();
   const speechChildren = new Set();
   const enumerate = async () => {
     if (platform !== 'darwin') return native.getVoices();
@@ -48,15 +50,33 @@ export function createSpeechBackend({native = nativeSay, helper = ensureHelper, 
   };
   const cachedVoices = () => catalog ??= enumerate().catch(error => { catalog = undefined; throw error; });
   return {
-    async getVoices() {
+    async getVoices({source = 'native'} = {}) {
+      if (source === 'edge') return listEdgeVoices(run);
+      if (source !== 'native' && source !== 'all') throw new Error('Unknown voice source: ' + source);
       catalog = undefined;
-      return cachedVoices();
+      if (source === 'native') return cachedVoices();
+      const [local, online] = await Promise.all([cachedVoices(), listEdgeVoices(run)]);
+      return [...local, ...online];
     },
     async say(text, options = {}) {
+      const online = options.voice?.startsWith('edge:');
+      if (!online && platform === 'darwin') {
+        if (typeof text !== 'string') throw new TypeError('Text must be a string');
+        if (!text.trim() && !options.inputFile) throw new Error('Text must not be empty');
+      }
+      if (!options.skipRunningCheck && (online || platform === 'darwin' || edgeTasks.size)) {
+        const nextGeneration = generation + 1;
+        await this.killRunningSay();
+        if (generation !== nextGeneration) return;
+      }
+      if (online) {
+        const epoch = generation;
+        const task = speakEdge(text, options, {run, platform, helper, children: speechChildren, cancelled: () => generation !== epoch});
+        edgeTasks.add(task);
+        try { return await task; }
+        finally { edgeTasks.delete(task); }
+      }
       if (platform !== 'darwin') return native.say(text, options);
-      if (typeof text !== 'string') throw new TypeError('Text must be a string');
-      if (!text.trim() && !options.inputFile) throw new Error('Text must not be empty');
-      if (!options.skipRunningCheck) await this.killRunningSay();
       const epoch = generation;
       const available = options.voice ? await cachedVoices() : [];
       const voice = available.find(item => item.identifier === options.voice)
@@ -88,24 +108,26 @@ export function createSpeechBackend({native = nativeSay, helper = ensureHelper, 
       for (const child of speechChildren) {
         // xcrun/Swift can have compiler descendants during startup.
         if (child.pid) {
-          try { process.kill(-child.pid, 'SIGTERM'); }
-          catch (error) { if (error.code !== 'ESRCH') throw error; }
+          try {
+            if (platform === 'win32') child.kill();
+            else process.kill(-child.pid, 'SIGTERM');
+          } catch (error) { if (error.code !== 'ESRCH') throw error; }
         }
         waiting.push(child.completion.catch(() => {}));
       }
       if (platform !== 'darwin' || legacyActive) waiting.push(native.killRunningSay());
-      await Promise.all(waiting);
+      await Promise.all([...waiting, ...Array.from(edgeTasks, task => task.catch(() => {}))]);
     },
     async checkIfSayIsRunning() {
       const child = [...speechChildren][0];
-      if (child) return {platform: 'darwin', pid: child.pid, name: 'voices-native', command: child.spawnargs.join(' ')};
+      if (child) return {platform, pid: child.pid, name: edgeTasks.size ? 'voices-edge' : 'voices-native', command: child.spawnargs.join(' ')};
       return native.checkIfSayIsRunning();
     },
   };
 }
 
 function runProcess(path, args, {children = new Set(), input} = {}) {
-  const child = spawn(path, args, {stdio: ['pipe', 'pipe', 'pipe'], detached: true});
+  const child = spawn(path, args, {stdio: ['pipe', 'pipe', 'pipe'], detached: process.platform !== 'win32', windowsHide: true});
   children.add(child);
   let stdout = '';
   let stderr = '';
@@ -117,7 +139,7 @@ function runProcess(path, args, {children = new Set(), input} = {}) {
     child.once('error', reject);
     child.once('close', (code, signal) => {
       if (code === 0 || signal === 'SIGTERM' || signal === 'SIGKILL') resolve(stdout);
-      else reject(new Error(stderr.trim() || `voices-native exited with code ${code}`));
+      else reject(new Error(stderr.trim() || `${path} exited with code ${code}`));
     });
   }).finally(() => { children.delete(child); });
   return child.completion;
@@ -125,6 +147,6 @@ function runProcess(path, args, {children = new Set(), input} = {}) {
 
 const backend = createSpeechBackend();
 export const say = (text, options) => backend.say(text, options);
-export const getVoices = () => backend.getVoices();
+export const getVoices = options => backend.getVoices(options);
 export const killRunningSay = () => backend.killRunningSay();
 export const checkIfSayIsRunning = () => backend.checkIfSayIsRunning();
