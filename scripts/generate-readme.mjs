@@ -13,7 +13,7 @@ export async function generateReadme(voices) {
 
 <p align="center"><strong><a href="https://voices.litomore.me">Open the voice picker ↗</a></strong></p>
 
-Listen to ${voices.length} samples in the voice picker, including Edge and Siri voices for Mandarin, Taiwanese Mandarin, and Cantonese. Tell the streamer the name of your favorite so they can use it to read your messages aloud.
+Listen to ${voices.length} samples in the voice picker, including Edge and Siri voices for Mandarin, Taiwanese Mandarin, and Cantonese. Copy the command on your favorite voice's card and send it in live chat, for example \`/voice Siri 2 粤语\`.
 
 System voices use the Standard, Enhanced and Premium quality tiers. Edge voices are labeled Neural.
 

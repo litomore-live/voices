@@ -13,17 +13,18 @@ for (const card of cards) {
   const audio = card.querySelector('audio');
   const copyButton = card.querySelector('.copy-button');
   const copyStatus = copyButton.querySelector('.copy-status');
+  const copyLabel = copyStatus.textContent;
   let copyTimer;
   copyButton.addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(copyButton.value);
     } catch {
-      window.prompt('请手动复制声音 ID', copyButton.value);
+      window.prompt('请手动复制弹幕指令', copyButton.value);
       return;
     }
     copyStatus.textContent = '已复制';
     clearTimeout(copyTimer);
-    copyTimer = setTimeout(() => { copyStatus.textContent = ''; }, 2000);
+    copyTimer = setTimeout(() => { copyStatus.textContent = copyLabel; }, 2000);
   });
   const button = card.querySelector('.play-button');
   const icon = card.querySelector('.play-icon');

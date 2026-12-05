@@ -1,4 +1,5 @@
 import { readFile, access } from 'node:fs/promises';
+import { createPickerCatalog } from '../src/picker-names.js';
 
 export const root = new URL('../', import.meta.url);
 export const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
@@ -44,6 +45,8 @@ export function sortVoices(voices) {
 export async function loadVoices() {
   const source = JSON.parse(await readFile(new URL('voices.json', root), 'utf8'));
   if (!Array.isArray(source) || !source.length) throw new Error('voices.json must contain voices');
+  // Hidden entries can be enabled again and must also have distinct chat names.
+  createPickerCatalog(source);
   const { excludedVoiceIds } = JSON.parse(await readFile(new URL('excluded-voices.json', root), 'utf8'));
   if (!Array.isArray(excludedVoiceIds) || excludedVoiceIds.some(id => typeof id !== 'string' || !/^[a-z0-9-]+$/.test(id))) {
     throw new Error('excluded-voices.json must contain an excludedVoiceIds array of voice IDs');

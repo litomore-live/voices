@@ -75,6 +75,8 @@ npm run check
 
 `voices.json` is the source for the voice picker. Each entry includes its display name (`displayName`), API voice name (`name`), system voice ID (`identifier`), locale (`locale`), sample text (`text`), audio path (`audio`), and duration in seconds (`duration`). The runtime API lists all available local voices independently of the picker.
 
+Viewers select a voice with `/voice <displayName>`. Give each entry a unique display name, including hidden entries. Add a dialect or quality suffix when names overlap. The build checks uniqueness using the same normalization as the chat command.
+
 To hide a voice, add its catalog `id` from `voices.json` to the `excludedVoiceIds` array in `excluded-voices.json`. For example, two entries might look like this.
 
 ```json
