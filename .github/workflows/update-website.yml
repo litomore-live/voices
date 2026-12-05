@@ -1,0 +1,31 @@
+name: Update live website
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'voices.json'
+      - 'excluded-voices.json'
+      - 'audio/*.mp3'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create website dispatch token
+        id: website-app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ secrets.LITOMORE_LIVE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.LITOMORE_LIVE_APP_PRIVATE_KEY }}
+          owner: litomore-live
+          repositories: website
+          permission-actions: write
+
+      - name: Update the live website
+        env:
+          GH_TOKEN: ${{ steps.website-app.outputs.token }}
+        run: gh api --method POST repos/litomore-live/website/actions/workflows/update.yml/dispatches -f ref=main
