@@ -1,35 +1,8 @@
 import { readFile, access } from 'node:fs/promises';
 import { createPickerCatalog } from '../src/picker-names.js';
+import { DIALECTS, REGIONS, dialectOf, qualityOf, regionOf, seriesOf } from '../src/voice-catalog.ts';
 
 export const root = new URL('../', import.meta.url);
-export const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
-export const SERIES = [{ id: 'siri', label: 'Siri' }, { id: 'edge', label: 'Edge TTS' }];
-export const seriesOf = voice => ({ id: SERIES.find(series => voice.id.startsWith(series.id + '-'))?.id ?? 'other' });
-export const REGIONS = [
-  { id: 'mainland', label: '大陆', english: 'Mainland China' },
-  { id: 'hongkong', label: '香港', english: 'Hong Kong' },
-  { id: 'taiwan', label: '台湾', english: 'Taiwan' },
-];
-export const QUALITIES = [
-  { id: 'neural', label: 'AI 合成', english: 'Neural', rank: 0 },
-  { id: 'standard', label: '标准版', english: 'Standard', rank: 0 },
-  { id: 'enhanced', label: '增强版', english: 'Enhanced', rank: 1 },
-  { id: 'premium', label: '高品质版', english: 'Premium', rank: 2 },
-];
-export const DIALECTS = [
-  { id: 'mandarin', label: '普通话', english: 'Mandarin' },
-  { id: 'northeastern', label: '东北话（辽宁）', english: 'Northeastern Mandarin (Liaoning)' },
-  { id: 'shaanxi', label: '陕西话', english: 'Shaanxi dialect' },
-  { id: 'sichuan', label: '四川话', english: 'Sichuan dialect' },
-  { id: 'cantonese', label: '粤语', english: 'Cantonese' },
-  { id: 'taiwan-mandarin', label: '台湾口音', english: 'Taiwanese Mandarin' },
-];
-export function regionOf(voice) {
-  const id = voice.locale === 'zh_TW' ? 'taiwan' : voice.locale === 'zh_HK' ? 'hongkong' : 'mainland';
-  return REGIONS.find(region => region.id === id);
-}
-export const qualityOf = voice => QUALITIES.find(quality => quality.id === voice.quality);
-export const dialectOf = voice => DIALECTS.find(dialect => dialect.id === voice.dialect);
 const byName = new Intl.Collator('en', { sensitivity: 'base', numeric: true });
 export function sortVoices(voices) {
   return [...voices].sort((a, b) =>

@@ -110,7 +110,7 @@ npm run build
 npm run preview
 ```
 
-Open <http://localhost:8766> to preview the site. The build generates the website in `dist/` and updates the table in the repository README from the catalog. To regenerate just the README, run `npm run generate`.
+Run `npm run dev` for the Vite development server with React Fast Refresh. Open <http://localhost:8766> after `npm run preview` to check the production build. The build generates the website in `dist/` and updates the table in the repository README from the catalog. To regenerate just the README, run `npm run generate`.
 
 ### Regenerating audio samples
 
@@ -124,9 +124,9 @@ The generator uses the exact system identifier when available so that the sample
 
 ### Site assets and deployment
 
-The site uses plain HTML, CSS, and JavaScript in `site/` and has no third-party runtime dependencies.
+The site uses React and TypeScript in `site/`. The production build type-checks the project, bundles the JavaScript and CSS with content hashes, and renders the picker into the initial HTML. React hydrates the page for playback, search, filtering, and copying commands.
 
-Open Graph and Twitter cards use the 1200 × 630 image at `site/assets/og-image.png`. The README uses a lossless WebP copy at `site/assets/readme-cover.webp`. The generation prompt is in `site/og-image.prompt.txt`. The build copies `site/assets/` to `dist/assets/`. When changing domains, update the absolute URLs in the Open Graph, Twitter card, and canonical tags in `site/template.html`.
+Open Graph and Twitter cards use the 1200 × 630 image at `site/assets/og-image.png`. The README uses a lossless WebP copy at `site/assets/readme-cover.webp`. The generation prompt is in `site/og-image.prompt.txt`. The build copies `site/assets/` to `dist/assets/`. When changing domains, update the absolute URLs in the Open Graph, Twitter card, and canonical tags in `site/index.html`.
 
 The 800 × 800 hero image at `site/assets/hero-character.webp` shows the character from the sharing image on a transparent background. Its editing prompt is in `site/hero-character.prompt.txt`. The character, player, and sticker layout is defined in `site/styles.css`.
 

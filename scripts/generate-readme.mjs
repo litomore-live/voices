@@ -1,6 +1,7 @@
 import { writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
-import { loadVoices, regionOf, qualityOf, dialectOf, root } from './voices.mjs';
+import { loadVoices, root } from './voices.mjs';
+import { regionOf, qualityOf, dialectOf } from '../src/voice-catalog.ts';
 
 export async function generateReadme(voices) {
   const cell = value => String(value).replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
