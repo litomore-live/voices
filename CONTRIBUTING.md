@@ -75,7 +75,7 @@ npm run check
 
 `voices.json` is the source for the voice picker. Each entry includes its display name (`displayName`), API voice name (`name`), system voice ID (`identifier`), locale (`locale`), sample text (`text`), audio path (`audio`), and duration in seconds (`duration`). The runtime API lists all available local voices independently of the picker.
 
-Viewers select a voice with `/voice <displayName>`. Give each entry a unique display name, including hidden entries. Add a dialect or quality suffix when names overlap. The build checks uniqueness using the same normalization as the chat command.
+Viewers select a voice with `/voice <displayName>`. Give each entry a unique display name, including hidden entries. Add a dialect or quality suffix when names overlap. The README generator checks uniqueness using the same normalization as the chat command.
 
 To hide a voice, add its catalog `id` from `voices.json` to the `excludedVoiceIds` array in `excluded-voices.json`. For example, two entries might look like this.
 
@@ -90,7 +90,9 @@ To hide a voice, add its catalog `id` from `voices.json` to the `excludedVoiceId
 
 The list currently hides 17 Standard voices with English display names. Remove an ID to show its voice again. Regional and quality variants have separate IDs, so you can hide them individually. An ID can stay on the list while its voice is absent from the catalog.
 
-After editing the list, run `npm run build` to update the website, filter counts, and README. The build publishes catalog entries and audio samples only for visible voices. The source `voices.json` and `audio/` directory retain the full collection.
+After editing the catalog or exclusions, run `npm run generate` with Node.js 24 or later. This validates the catalog and regenerates the README table of visible voices. The source `voices.json` and `audio/` directory retain the full collection.
+
+The [voice picker](https://litomore.live/voices/) is built in [litomore-live/website](https://github.com/litomore-live/website). When catalog files or MP3 samples change on `main`, the [update workflow](.github/workflows/update-website.yml) triggers a website sync.
 
 ### Quality, dialect, and sort order
 
@@ -98,21 +100,9 @@ Edge catalog entries use `neural` for `quality`. System voices use `standard`, `
 
 The `dialect` field reflects the system locale reported by `say -v '?'`. The catalog uses Mandarin for `zh_CN`, Taiwanese Mandarin for `zh_TW`, and Cantonese for `zh_HK`. The mainland subdivision codes `cnln`, `cnsn`, and `cnsc` identify the Liaoning, Shaanxi, and Sichuan varieties, respectively. See Apple's [list of voice languages](https://support.apple.com/en-asia/111748) and [macOS feature availability](https://www.apple.com/macos/feature-availability/).
 
-The picker and README share the same sort order. They group voices by dialect and list Siri voices first within each group, in descending voice-number order. The remaining entries are ordered by region and English voice name. For otherwise matching entries, Premium comes first, followed by Enhanced and Standard.
+The README groups voices by dialect and lists Siri voices first within each group, in descending voice-number order. The remaining entries are ordered by region and English voice name. For otherwise matching entries, Premium comes first, followed by Enhanced and Standard.
 
-## Building and previewing the site
-
-The maintenance scripts use Node.js 24 or later. Node.js is sufficient for a local preview.
-
-```sh
-npm ci
-npm run build
-npm run preview
-```
-
-Run `npm run dev` for the Vite development server with React Fast Refresh. Open <http://localhost:8766> after `npm run preview` to check the production build. The build generates the website in `dist/` and updates the table in the repository README from the catalog. To regenerate just the README, run `npm run generate`.
-
-### Regenerating audio samples
+## Regenerating audio samples
 
 On a Mac with the relevant voices installed, sample generation requires Swift and FFmpeg, including `ffprobe`. Run `npm run generate:audio` to regenerate the MP3s with the project CLI, measure their durations, and update the README. To regenerate specific samples, pass their catalog IDs.
 
@@ -121,15 +111,3 @@ npm run generate:audio -- --only siri-zh-cn-2 siri-yue-hk-2
 ```
 
 The generator uses the exact system identifier when available so that the sample matches the voice selected in the configuration.
-
-### Site assets and deployment
-
-The site uses React and TypeScript in `site/`. The production build type-checks the project, bundles the JavaScript and CSS with content hashes, and renders the picker into the initial HTML. React hydrates the page for playback, search, filtering, and copying commands.
-
-Open Graph and Twitter cards use the 1200 × 630 image at `site/assets/og-image.png`. The README uses a lossless WebP copy at `site/assets/readme-cover.webp`. The generation prompt is in `site/og-image.prompt.txt`. The build copies `site/assets/` to `dist/assets/`. When changing domains, update the absolute URLs in the Open Graph, Twitter card, and canonical tags in `site/index.html`.
-
-The 800 × 800 hero image at `site/assets/hero-character.webp` shows the character from the sharing image on a transparent background. Its editing prompt is in `site/hero-character.prompt.txt`. The character, player, and sticker layout is defined in `site/styles.css`.
-
-The neighboring `../litomore-live-assets/` checkout (remote repository `litomore-live/assets`) archives the artwork and image prompts. When updating the site's local copies, update the archive as well. Both the artwork and prompts use [CC0-1.0](site/assets/LICENSE).
-
-The workflow in `.github/workflows/pages.yml` builds and deploys the site to GitHub Pages on pushes to `main` and supports manual runs. Set the repository's Pages source to GitHub Actions. Relative asset paths allow the site to run under `/voices/`.

@@ -39,18 +39,3 @@ export function regionOf(voice: Voice) {
 }
 export const qualityOf = (voice: Voice) => QUALITIES.find(quality => quality.id === voice.quality);
 export const dialectOf = (voice: Voice) => DIALECTS.find(dialect => dialect.id === voice.dialect);
-
-export function describeVoice(voice: Voice, index: number) {
-  const series = seriesOf(voice);
-  const region = regionOf(voice);
-  // loadVoices validates the quality and dialect before publishing the catalog.
-  const quality = qualityOf(voice)!;
-  const dialect = dialectOf(voice)!;
-  const search = [voice.displayName, voice.name, region.label, quality.label, quality.english, dialect.label];
-  return {
-    ...voice, index, series, region, quality, dialect,
-    search: search.join(' ').toLowerCase(),
-  };
-}
-
-export type PickerVoice = ReturnType<typeof describeVoice>;

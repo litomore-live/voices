@@ -1,16 +1,16 @@
-[![Voices ♡ — a pixel-art streamer wearing pink headphones beside an audio player](site/assets/readme-cover.webp)](https://litomore-live.github.io/voices/)
+[![Voices ♡ — a pixel-art streamer wearing pink headphones beside an audio player](assets/readme-cover.webp)](https://litomore.live/voices/)
 
 <h1 align="center">Voices ♡</h1>
 
 <p align="center">Choose a voice to read your livestream chat messages aloud.</p>
 
-<p align="center"><strong><a href="https://voices.litomore.me">Open the voice picker ↗</a></strong></p>
+<p align="center"><strong><a href="https://litomore.live/voices/">Open the voice picker ↗</a></strong></p>
 
 Listen to 31 samples in the voice picker, including Edge and Siri voices for Mandarin, Taiwanese Mandarin, and Cantonese. Copy the command on your favorite voice's card and send it in live chat, for example `/voice Siri 2 粤语`.
 
 System voices use the Standard, Enhanced and Premium quality tiers. Edge voices are labeled Neural.
 
-| Name in picker | Region | Dialect | Quality | Voice name or ID |
+| Chat command name | Region | Dialect | Quality | Voice name or ID |
 | --- | --- | --- | --- | --- |
 | Siri 4（Natural） | Mainland China | Mandarin | Enhanced | Siri Voice 4 (zh-CN, Natural) |
 | Siri 3 | Mainland China | Mandarin | Enhanced | Siri Voice 3 (zh-CN) |
@@ -48,4 +48,4 @@ For CLI and API usage and instructions on maintaining the catalog, see the [cont
 
 <h2 align="center">License</h2>
 
-<p align="center"><a href="LICENSE">Code (MIT)</a> · <a href="site/assets/LICENSE">Artwork and image prompts (CC0)</a></p>
+<p align="center"><a href="LICENSE">Code (MIT)</a> · <a href="assets/LICENSE">Cover artwork (CC0)</a></p>
