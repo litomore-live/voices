@@ -8,11 +8,14 @@ The project wraps `native-say` and the macOS `AVSpeechSynthesizer` API. The pack
 npm ci
 node bin/voices.mjs --voices
 node bin/voices.mjs --voices --json
+npm run voices -- --export
 node bin/voices.mjs -v 'Siri Voice 2 (zh-CN)' '你好，欢迎来到直播间。'
 node bin/voices.mjs -v 'Siri Voice 2 (yue-HK)' -o /tmp/demo.caf '你好，歡迎嚟到直播間。'
 ```
 
 Use `-v` or `--voice` to select a voice, `-r` or `--rate` to set the speaking rate, and `-a` or `--audio-device` to choose an output device. Read text from a file with `-f` or `--file`, or save audio with `-o` or `--output`. Put `--` before any text that begins with a hyphen. To make the CLI available as `voices`, run `npm link`.
+
+The CLI detects voices on the computer running it. To save a snapshot, run `npm run voices -- --export`. This replaces the ignored file `.build/voices.json` with the detected system voices. Add `--edge` to export the Edge directory to the same file. The plugin detects voices independently on startup and never reads this snapshot. Neither listing nor exporting voices changes the website catalog or audio.
 
 ### Node.js API
 
@@ -71,11 +74,17 @@ npm run voices
 npm run check
 ```
 
-## Catalog entries and visibility
+## Shared chat names
+
+`voice-names.json` maps backend identifiers to human-readable names for the CLI, the plugin and chat commands. Use the full backend name as the key for voices without an identifier. Each chat name must be unique after normalization. Voices without a mapping keep their backend name.
+
+Add a mapping here to support a new chat name even when there is no website sample. Keep the mapping when removing or hiding a website sample so existing chat commands still work on hosts with that voice.
+
+## Website catalog entries and visibility
 
 `voices.json` is the source for the voice picker. Each entry includes its display name (`displayName`), API voice name (`name`), system voice ID (`identifier`), locale (`locale`), sample text (`text`), audio path (`audio`), and duration in seconds (`duration`). The runtime API lists all available local voices independently of the picker.
 
-Viewers select a voice with `/voice <displayName>`. Give each entry a unique display name, including hidden entries. Add a dialect or quality suffix when names overlap. The README generator checks uniqueness using the same normalization as the chat command.
+Viewers select a voice with `/voice <displayName>`. Use the same display name as in `voice-names.json`, including for hidden entries. Add a dialect or quality suffix when names overlap. Run `npm test` to check that the website commands match the shared names.
 
 To hide a voice, add its catalog `id` from `voices.json` to the `excludedVoiceIds` array in `excluded-voices.json`. For example, two entries might look like this.
 
